@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<anime-list>
+  <anime anidbid="9541" tvdbid="267440" defaulttvdbseason="1" episodeoffset="" tmdbtv="1429" tmdbseason="1" tmdboffset="" tmdbid="" imdbid="">
+    <name>Shingeki no Kyojin</name>
+    <mapping-list>
+      <mapping anidbseason="0" tvdbseason="0">;1-1;2-2;</mapping>
+    </mapping-list>
+  </anime>
+  <anime anidbid="13241" tvdbid="267440" defaulttvdbseason="3" episodeoffset="" tmdbtv="1429" tmdbseason="3" tmdboffset="" tmdbid="" imdbid="">
+    <name>Shingeki no Kyojin Season 3</name>
+  </anime>
+  <anime anidbid="14444" tvdbid="267440" defaulttvdbseason="3" episodeoffset="12" tmdbtv="1429" tmdbseason="3" tmdboffset="12" tmdbid="" imdbid="">
+    <name>Shingeki no Kyojin Season 3 (2019)</name>
+  </anime>
+  <anime anidbid="12" tvdbid="72070" defaulttvdbseason="1" episodeoffset="" tmdbtv="37527" tmdbseason="1" tmdboffset="" tmdbid="" imdbid="">
+    <name>Chobits</name>
+    <mapping-list>
+      <mapping anidbseason="1" tvdbseason="0">;9-1;18-2;</mapping>
+    </mapping-list>
+  </anime>
+  <anime anidbid="500" tvdbid="1000" defaulttvdbseason="1" episodeoffset="" tmdbtv="" tmdbseason="" tmdboffset="" tmdbid="" imdbid="">
+    <name>Split Show</name>
+    <mapping-list>
+      <mapping anidbseason="1" tvdbseason="2" start="13" end="24" offset="-12"/>
+    </mapping-list>
+  </anime>
+  <anime anidbid="69" tvdbid="81797" defaulttvdbseason="a" episodeoffset="" tmdbtv="37854" tmdbseason="a" tmdboffset="" tmdbid="" imdbid="">
+    <name>One Piece</name>
+  </anime>
+  <anime anidbid="7" tvdbid="movie" defaulttvdbseason="" episodeoffset="" tmdbtv="" tmdbseason="" tmdboffset="" tmdbid="128" imdbid="tt0119698">
+    <name>Mononoke-hime</name>
+  </anime>
+</anime-list>

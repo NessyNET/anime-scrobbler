@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Anime Scrobbler</title>
+    <link rel="stylesheet" href="../ui/common.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="row">
+      <img src="../icons/icon-32.png" alt="" width="20" height="20" />
+      <strong class="grow">Anime Scrobbler</strong>
+      <label class="switch" title="Auto-sync on/off">
+        <input type="checkbox" id="enabled" aria-label="Auto-sync enabled" />
+        <span></span>
+      </label>
+      <button class="icon" id="open-options" title="Settings" aria-label="Settings">⚙</button>
+    </header>
+    <main id="app"><p class="muted">Loading…</p></main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

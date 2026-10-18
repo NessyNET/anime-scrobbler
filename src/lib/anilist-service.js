@@ -1,0 +1,110 @@
+// AniList access for the background: token handling, OAuth, media cache.
+
+import { ANILIST_PIN_REDIRECT, AniListClient, authorizeUrl, tokenFromRedirect } from './anilist.js';
+import { ext } from './browser.js';
+import { ANILIST_CLIENT_ID } from './config.js';
+import { getLocal, removeLocal, setLocal } from './storage.js';
+
+const MEDIA_TTL_MS = 60 * 60 * 1000;
+const LOGIN_TIMEOUT_MS = 10 * 60 * 1000;
+const mediaCache = new Map();
+
+export async function getAuth() {
+  const auth = await getLocal('anilistAuth');
+  if (auth?.expiresAt && auth.expiresAt < Date.now()) return null;
+  return auth;
+}
+
+export async function client() {
+  const auth = await getAuth();
+  return new AniListClient({ token: auth?.token ?? null });
+}
+
+/** Retry once when AniList rate limits us. */
+export async function withRetry(fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err.status !== 429) throw err;
+    await new Promise((r) => setTimeout(r, Math.min(60, err.retryAfter ?? 30) * 1000));
+    return fn();
+  }
+}
+
+export async function getMedia(id) {
+  const cached = mediaCache.get(id);
+  if (cached && cached.expires > Date.now()) return cached.media;
+  const c = await client();
+  const media = await withRetry(() => c.media(id));
+  mediaCache.set(id, { media, expires: Date.now() + MEDIA_TTL_MS });
+  return media;
+}
+
+export function forgetMedia(id) {
+  mediaCache.delete(id);
+}
+
+export async function search(q) {
+  const c = await client();
+  return withRetry(() => c.search(q));
+}
+
+async function storeToken(token, expiresAt) {
+  const viewer = await new AniListClient({ token }).viewer();
+  const auth = { token, expiresAt, user: { id: viewer.id, name: viewer.name, avatar: viewer.avatar?.medium, url: viewer.siteUrl } };
+  await setLocal('anilistAuth', auth);
+  return auth.user;
+}
+
+export async function effectiveClientId() {
+  return (await getLocal('anilistClientId', '')) || ANILIST_CLIENT_ID;
+}
+
+/**
+ * Start sign-in: open AniList's approval page in a tab. AniList redirects
+ * to its PIN page with the token in the URL fragment, which
+ * handleAuthRedirect() picks up. Works for every browser and extension id,
+ * because the redirect URL is AniList's own page.
+ */
+export async function login() {
+  const id = await effectiveClientId();
+  if (!id) throw new Error('No AniList client ID configured');
+  // No redirect_uri: AniList uses the one registered on the client (as in
+  // its implicit-grant docs); sending it can trip unsupported_grant_type.
+  const tab = await ext.tabs.create({ url: authorizeUrl(id) });
+  await ext.storage.session.set({ anilistPending: { tabId: tab.id, startedAt: Date.now() } });
+  return { pending: true };
+}
+
+export async function pendingLogin() {
+  const { anilistPending } = await ext.storage.session.get('anilistPending');
+  return anilistPending && Date.now() - anilistPending.startedAt < LOGIN_TIMEOUT_MS ? anilistPending : null;
+}
+
+export async function cancelLogin() {
+  await ext.storage.session.remove('anilistPending');
+}
+
+/** tabs.onUpdated hook. Returns true when a login completed. */
+export async function handleAuthRedirect(tabId, url) {
+  if (!url?.startsWith(ANILIST_PIN_REDIRECT) || !url.includes('access_token=')) return false;
+  const pending = await pendingLogin();
+  if (!pending) return false;
+  const { token, expiresAt } = tokenFromRedirect(url);
+  await storeToken(token, expiresAt);
+  await cancelLogin();
+  ext.tabs.remove(tabId).catch(() => {});
+  return true;
+}
+
+/** For the PIN flow: the user pastes the token AniList displays. */
+export async function loginWithToken(token) {
+  const trimmed = String(token ?? '').trim();
+  if (!trimmed) throw new Error('Paste the token AniList displayed');
+  // AniList tokens last one year.
+  return storeToken(trimmed, Date.now() + 365 * 24 * 60 * 60 * 1000);
+}
+
+export async function logout() {
+  await removeLocal('anilistAuth');
+}
