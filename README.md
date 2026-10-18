@@ -20,6 +20,7 @@ A Firefox / Chromium extension (Manifest V3) that detects the anime you watch on
   - Episode 1 of a completed show starts a **Rewatch**. Finishing it increments the rewatch count.
   - Paused or dropped shows go back to Watching. You can turn this off.
 - **Popup**: shows what's playing, the match, your AniList progress, a progress bar with the sync threshold, and buttons for *Sync now* and *Wrong match?* (search AniList, pick an entry, optionally set an episode offset). A match you pick is remembered for that show's season.
+- **Rating**: set your AniList score from the popup while watching. The control follows your AniList score format (100-point, 10-point, decimal, 5 stars or 3 smileys). Rating a show that isn't on your list adds it as Watching.
 
 ## Install
 

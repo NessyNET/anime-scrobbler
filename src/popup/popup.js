@@ -1,5 +1,6 @@
 import { ext } from '../lib/browser.js';
 import { STATUS_LABEL, call, h, onStateChanged, timeAgo } from '../ui/api.js';
+import { createScoreWidget } from './score-widget.js';
 
 const app = document.getElementById('app');
 const enabledToggle = document.getElementById('enabled');
@@ -107,6 +108,7 @@ function renderNowPlaying(session) {
       `${Math.round(pct)}% watched · syncs at ${state.settings.threshold}%` + (session.device ? ` · ${session.device}` : ''),
     ),
     session.message ? h('div', { class: 'message small' }, session.message) : null,
+    renderScore(session),
     h(
       'div',
       { class: 'actions' },
@@ -126,6 +128,28 @@ function renderNowPlaying(session) {
   if (picker?.key === session.key) card.append(renderPicker(session));
   return card;
 }
+
+let scoreWidget = null;
+
+function renderScore(session) {
+  const { match } = session;
+  if (!match || !state.anilist) return null;
+  const formatName = state.anilist.scoreFormat;
+  if (
+    !scoreWidget ||
+    scoreWidget.sessionKey !== session.key ||
+    scoreWidget.mediaId !== match.mediaId ||
+    scoreWidget.formatName !== formatName
+  ) {
+    scoreWidget?.flush();
+    scoreWidget = createScoreWidget({ sessionKey: session.key, mediaId: match.mediaId, formatName, onSaved: refresh });
+  }
+  scoreWidget.sync(match.entry);
+  return scoreWidget.el;
+}
+
+// An edit that hasn't settled yet is saved when the popup closes.
+window.addEventListener('pagehide', () => scoreWidget?.flush());
 
 function renderPicker(session) {
   const isMovie = session.item?.type === 'movie';
@@ -299,7 +323,7 @@ async function refresh() {
     return;
   }
   // Don't clobber the search box while the user is typing.
-  if (!picker || !document.activeElement?.closest('.picker')) render();
+  if (!document.activeElement?.closest('.picker, .score input')) render();
 }
 
 onStateChanged(refresh);

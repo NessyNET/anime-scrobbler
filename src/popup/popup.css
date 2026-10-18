@@ -110,3 +110,69 @@ h2 {
   display: grid;
   gap: 4px;
 }
+.score {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 6.5em auto 1fr; /* fixed label column keeps the control still */
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.score-label {
+  color: var(--muted);
+}
+.score-label.prompt {
+  color: var(--text);
+  font-weight: 600;
+}
+.score-number {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.score-number input {
+  width: 64px;
+}
+.score-side {
+  justify-self: end;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.score-status.err {
+  color: var(--err);
+}
+.score-icons {
+  display: flex;
+  gap: 2px;
+}
+.star,
+.smiley {
+  border: none;
+  background: none;
+  padding: 0 2px;
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 0.1s;
+}
+.star {
+  color: var(--border);
+}
+.star.on {
+  color: #f5b301;
+}
+.smiley {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.smiley.on {
+  opacity: 1;
+  filter: none;
+}
+.star:hover,
+.smiley:hover {
+  background: none;
+  transform: scale(1.15);
+}

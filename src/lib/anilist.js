@@ -32,6 +32,7 @@ const LIST_ENTRY_FIELDS = `
   status
   progress
   repeat
+  score
   startedAt { year month day }
   completedAt { year month day }
 `;
@@ -74,7 +75,7 @@ export class AniListClient {
   }
 
   async viewer() {
-    const data = await this.query(`query { Viewer { id name avatar { medium } siteUrl } }`);
+    const data = await this.query(`query { Viewer { id name avatar { medium } siteUrl mediaListOptions { scoreFormat } } }`);
     return data.Viewer;
   }
 
@@ -112,13 +113,13 @@ export class AniListClient {
     return data.Media.mediaListEntry;
   }
 
-  async saveEntry({ mediaId, status, progress, repeat, startedAt, completedAt }) {
-    const vars = { mediaId, status, progress, repeat, startedAt, completedAt };
+  async saveEntry({ mediaId, status, progress, repeat, score, startedAt, completedAt }) {
+    const vars = { mediaId, status, progress, repeat, score, startedAt, completedAt };
     for (const k of Object.keys(vars)) if (vars[k] === undefined) delete vars[k];
     const data = await this.query(
-      `mutation ($mediaId: Int, $status: MediaListStatus, $progress: Int, $repeat: Int,
+      `mutation ($mediaId: Int, $status: MediaListStatus, $progress: Int, $repeat: Int, $score: Float,
                  $startedAt: FuzzyDateInput, $completedAt: FuzzyDateInput) {
-        SaveMediaListEntry(mediaId: $mediaId, status: $status, progress: $progress, repeat: $repeat,
+        SaveMediaListEntry(mediaId: $mediaId, status: $status, progress: $progress, repeat: $repeat, score: $score,
                            startedAt: $startedAt, completedAt: $completedAt) { ${LIST_ENTRY_FIELDS} }
       }`,
       vars,

@@ -1,11 +1,12 @@
 // Playback tracker: receives playback events from detection sources,
 // resolves them to AniList and scrobbles once the watch threshold is hit.
 
-import { client, forgetMedia, getMedia, search, withRetry } from './lib/anilist-service.js';
+import { client, forgetMedia, getMedia, scoreFormat, search, withRetry } from './lib/anilist-service.js';
 import { ext } from './lib/browser.js';
 import { getMappingIndex } from './lib/mapping-store.js';
 import { matchItem, overrideKey } from './lib/matcher.js';
 import { describePlexItem, serverMetadata, serverShowEpisodes } from './lib/plex.js';
+import { normalizeScore } from './lib/score.js';
 import { decideUpdate } from './lib/scrobble.js';
 import { addHistory, clientId, getLocal, getSettings, setLocal } from './lib/storage.js';
 
@@ -269,6 +270,26 @@ export function scrobbleNow(key) {
     if (session.status === 'scrobbled') return;
     session.status = 'watching';
     await scrobble(session, await getSettings());
+    await persist();
+  });
+}
+
+/** Set the viewer's score for the matched entry (0 clears it). */
+export function setScore(key, value) {
+  return enqueue(key, async () => {
+    const session = (await loadSessions()).get(key);
+    if (!session?.match) throw new Error('Nothing matched to rate');
+    const c = await client();
+    if (!c.token) throw new Error('Connect AniList in the settings');
+    const format = await scoreFormat();
+    const score = normalizeScore(format, value);
+    if (score == null) throw new Error('Score out of range');
+    const { mediaId } = session.match;
+    const entry = await withRetry(() => c.listEntry(mediaId));
+    // Rating something not on the list adds it as Watching.
+    const saved = await withRetry(() => c.saveEntry({ mediaId, score, status: entry ? undefined : 'CURRENT' }));
+    forgetMedia(mediaId);
+    session.match.entry = saved;
     await persist();
   });
 }

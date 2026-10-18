@@ -59,7 +59,9 @@ async function status() {
   ]);
   return {
     settings,
-    anilist: anilistAuth ? { user: anilistAuth.user, expiresAt: anilistAuth.expiresAt } : null,
+    anilist: anilistAuth
+      ? { user: anilistAuth.user, expiresAt: anilistAuth.expiresAt, scoreFormat: await anilist.scoreFormat() }
+      : null,
     anilistClientId: await getLocal('anilistClientId', ''),
     anilistBuiltInClient: Boolean(ANILIST_CLIENT_ID),
     anilistPending: Boolean(await anilist.pendingLogin()),
@@ -99,6 +101,7 @@ const handlers = {
   },
   search: ({ query }) => anilist.search(query),
   scrobbleNow: ({ key }) => tracker.scrobbleNow(key),
+  setScore: ({ key, score }) => tracker.setScore(key, score),
   setOverride: ({ key, anilistId, offset }) => tracker.setOverride(key, anilistId, offset),
   removeOverride: ({ id }) => tracker.removeOverride(id),
   dismiss: ({ key }) => tracker.dismiss(key),

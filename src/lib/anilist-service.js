@@ -49,11 +49,37 @@ export async function search(q) {
   return withRetry(() => c.search(q));
 }
 
+const VIEWER_TTL_MS = 6 * 60 * 60 * 1000;
+
+const viewerSummary = (viewer) => ({
+  id: viewer.id,
+  name: viewer.name,
+  avatar: viewer.avatar?.medium,
+  url: viewer.siteUrl,
+  scoreFormat: viewer.mediaListOptions?.scoreFormat ?? 'POINT_10_DECIMAL',
+  fetchedAt: Date.now(),
+});
+
 async function storeToken(token, expiresAt) {
   const viewer = await new AniListClient({ token }).viewer();
-  const auth = { token, expiresAt, user: { id: viewer.id, name: viewer.name, avatar: viewer.avatar?.medium, url: viewer.siteUrl } };
+  const auth = { token, expiresAt, user: viewerSummary(viewer) };
   await setLocal('anilistAuth', auth);
   return auth.user;
+}
+
+/** The viewer's score format, refreshed periodically in case it changed on AniList. */
+export async function scoreFormat() {
+  const auth = await getAuth();
+  if (!auth) return null;
+  if (!auth.user.scoreFormat || Date.now() - (auth.user.fetchedAt ?? 0) > VIEWER_TTL_MS) {
+    try {
+      auth.user = viewerSummary(await new AniListClient({ token: auth.token }).viewer());
+      await setLocal('anilistAuth', auth);
+    } catch (err) {
+      console.warn('[scrobbler] viewer refresh failed', err);
+    }
+  }
+  return auth.user.scoreFormat ?? 'POINT_10_DECIMAL';
 }
 
 export async function effectiveClientId() {
