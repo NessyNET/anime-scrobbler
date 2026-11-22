@@ -2,12 +2,15 @@
 // session queries, and GUID parsing.
 
 export const PLEX_PRODUCT = 'Anime Scrobbler';
+// From the manifest when running as an extension; this module is also
+// loaded by the Node tests, where there is none.
+const VERSION = (globalThis.browser ?? globalThis.chrome)?.runtime?.getManifest?.().version ?? '0.0.0';
 
 export function plexHeaders(clientId, token) {
   const h = {
     Accept: 'application/json',
     'X-Plex-Product': PLEX_PRODUCT,
-    'X-Plex-Version': '0.1.0',
+    'X-Plex-Version': VERSION,
     'X-Plex-Client-Identifier': clientId,
     'X-Plex-Platform': 'Web',
     'X-Plex-Device-Name': PLEX_PRODUCT,
