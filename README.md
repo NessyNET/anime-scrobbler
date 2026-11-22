@@ -60,3 +60,7 @@ python3 scripts/make-icons.py   # regenerate icons
 | `src/lib/anilist.js`, `src/lib/plex.js` | API clients |
 
 Other sites (Crunchyroll, Netflix…) can be added as new files in `src/sources/` that emit the same playback events.
+
+## License
+
+[MIT](LICENSE). See [PRIVACY.md](PRIVACY.md) for what the extension sends to Plex and AniList.
