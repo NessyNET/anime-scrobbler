@@ -24,7 +24,7 @@ A Firefox / Chromium extension (Manifest V3) that detects the anime you watch on
 
 ## Install
 
-**Firefox** (128+):
+**Firefox** (140+):
 - For a temporary install, open `about:debugging#/runtime/this-firefox`, choose *Load Temporary Add-on*, and select `manifest.json`. It is removed when Firefox restarts.
 - For a permanent install, run `npm run build` and sign the result as an unlisted add-on on [addons.mozilla.org](https://addons.mozilla.org/developers/) (`npx web-ext sign --channel=unlisted`). On Developer Edition or Nightly you can instead set `xpinstall.signatures.required` to `false` and install the zip.
 
