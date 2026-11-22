@@ -124,7 +124,15 @@ function sectionPlex() {
       { class: 'card' },
       h('h2', {}, 'Plex', h('span', { class: 'pill' }, 'Plex Web only')),
       intro,
-      h('button', { class: 'primary', disabled: busy.plex, onclick: () => run('plex', () => call('plexLogin')) }, busy.plex ? 'Finish signing in in the Plex tab…' : 'Sign in with Plex'),
+      state.plexPending
+        ? h(
+            'div',
+            { class: 'inline' },
+            h('span', { class: 'grow' }, 'Approve access in the Plex tab. This page updates by itself.'),
+            h('button', { onclick: () => run('plex', () => call('plexLogin')) }, 'Reopen tab'),
+            h('button', { class: 'link', onclick: () => run('plexCancel', () => call('plexCancel')) }, 'Cancel'),
+          )
+        : h('button', { class: 'primary', disabled: busy.plex, onclick: () => run('plex', () => call('plexLogin')) }, 'Sign in with Plex'),
     );
   }
   return h(
@@ -362,9 +370,37 @@ function render() {
   );
 }
 
+// While a Plex sign-in is pending this page asks the background to check the
+// PIN; reopening the page within the time limit picks the sign-in back up.
+let plexPoll = null;
+let plexChecking = false;
+
+async function checkPlexLogin() {
+  if (plexChecking) return;
+  plexChecking = true;
+  try {
+    const result = await call('plexCheck');
+    if (result.error) showError(result.error);
+    if (!result.pending) await refresh();
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    plexChecking = false;
+  }
+}
+
+function syncPlexPoll() {
+  if (state.plexPending && !plexPoll) plexPoll = setInterval(checkPlexLogin, 2000);
+  if (!state.plexPending && plexPoll) {
+    clearInterval(plexPoll);
+    plexPoll = null;
+  }
+}
+
 async function refresh() {
   try {
     state = await call('status');
+    syncPlexPoll();
     render();
   } catch (err) {
     showError(`Background not ready: ${err.message}`);

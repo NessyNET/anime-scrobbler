@@ -73,6 +73,7 @@ async function status() {
     anilistClientId: await getLocal('anilistClientId', ''),
     anilistBuiltInClient: Boolean(ANILIST_CLIENT_ID),
     anilistPending: Boolean(await anilist.pendingLogin()),
+    plexPending: Boolean(await plex.pendingLogin()),
     plex: plexAuth
       ? {
           user: plexAuth.user,
@@ -99,6 +100,8 @@ const handlers = {
   anilistToken: ({ token }) => anilist.loginWithToken(token),
   anilistLogout: () => anilist.logout(),
   plexLogin: () => plex.login(),
+  plexCheck: () => plex.checkLogin(),
+  plexCancel: () => plex.cancelLogin(),
   plexLogout: () => plex.logout(),
   plexRefresh: () => plex.refreshServers(),
   plexServerEnabled: ({ id, enabled }) => plex.setServerEnabled(id, enabled),
