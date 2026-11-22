@@ -34,12 +34,19 @@ try {
   ext.tabs.onUpdated.addListener(onTabUpdated);
 }
 
+/** Create whichever alarms are missing; existing ones keep their schedule. */
 async function scheduleAlarms() {
   const settings = await getSettings();
-  if (settings.pollSessions) ext.alarms.create(POLL_ALARM, { periodInMinutes: 0.5 });
-  else await ext.alarms.clear(POLL_ALARM);
-  ext.alarms.create(MAPPING_ALARM, { periodInMinutes: 24 * 60 });
+  const [poll, mapping] = await Promise.all([ext.alarms.get(POLL_ALARM), ext.alarms.get(MAPPING_ALARM)]);
+  if (!settings.pollSessions) await ext.alarms.clear(POLL_ALARM);
+  else if (!poll) ext.alarms.create(POLL_ALARM, { periodInMinutes: 0.5 });
+  if (!mapping) ext.alarms.create(MAPPING_ALARM, { periodInMinutes: 24 * 60 });
 }
+
+// Alarms can go missing (extension re-enabled, browser session restore), and
+// install/startup events do not cover every case, so check on every start
+// of the background page as well.
+scheduleAlarms().catch((err) => console.warn('[scrobbler] alarm setup failed', err));
 
 ext.runtime.onInstalled.addListener(async ({ reason }) => {
   await scheduleAlarms();
