@@ -1,4 +1,5 @@
 import * as anilist from './lib/anilist-service.js';
+import { ANILIST_PIN_REDIRECT } from './lib/anilist.js';
 import { ext } from './lib/browser.js';
 import { getMappingIndex, refreshMappings } from './lib/mapping-store.js';
 import * as plex from './lib/plex-service.js';
@@ -15,7 +16,7 @@ startPlexWebSource(tracker.handlePlayback);
 
 // AniList sign-in finishes on AniList's PIN page; registered at top level so
 // it works even if the service worker restarted while the user was approving.
-ext.tabs.onUpdated.addListener((tabId, changeInfo) => {
+function onTabUpdated(tabId, changeInfo) {
   if (!changeInfo.url) return;
   anilist
     .handleAuthRedirect(tabId, changeInfo.url)
@@ -24,7 +25,14 @@ ext.tabs.onUpdated.addListener((tabId, changeInfo) => {
       await anilist.cancelLogin();
       ext.runtime.sendMessage({ type: 'stateChanged', error: `AniList sign-in failed: ${err.message}` }).catch(() => {});
     });
-});
+}
+// Firefox can filter the event, so the background page is not woken by
+// every tab update in the browser. Chromium rejects the filter argument.
+try {
+  ext.tabs.onUpdated.addListener(onTabUpdated, { urls: [`${ANILIST_PIN_REDIRECT}*`], properties: ['url'] });
+} catch {
+  ext.tabs.onUpdated.addListener(onTabUpdated);
+}
 
 async function scheduleAlarms() {
   const settings = await getSettings();
