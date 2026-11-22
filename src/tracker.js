@@ -4,7 +4,7 @@
 import { client, forgetMedia, getMedia, scoreFormat, search, withRetry } from './lib/anilist-service.js';
 import { ext } from './lib/browser.js';
 import { getMappingIndex } from './lib/mapping-store.js';
-import { matchItem, overrideKey } from './lib/matcher.js';
+import { looksLikeAnime, matchItem, overrideKey } from './lib/matcher.js';
 import { describePlexItem, serverMetadata, serverShowEpisodes } from './lib/plex.js';
 import { normalizeScore } from './lib/score.js';
 import { decideUpdate } from './lib/scrobble.js';
@@ -78,12 +78,27 @@ async function cachedMetadata(baseUrl, token, ratingKey) {
   return data;
 }
 
-function libraryAllowed(settings, item) {
-  const allowed = settings.libraries
+function libraryList(settings) {
+  return settings.libraries
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
+}
+
+function libraryAllowed(settings, item) {
+  const allowed = libraryList(settings);
   return !allowed.length || !item.library || allowed.includes(item.library.toLowerCase());
+}
+
+/**
+ * Title search sends the title to AniList and can match live-action
+ * namesakes, so it only runs for items Plex tags as anime/animation or
+ * whose library the user listed explicitly.
+ */
+function titleSearchAllowed(settings, item) {
+  if (!settings.titleFallback) return false;
+  if (looksLikeAnime(item)) return true;
+  return Boolean(item.library) && libraryList(settings).includes(item.library.toLowerCase());
 }
 
 function summarizeMatch(match) {
@@ -124,12 +139,13 @@ async function resolve(session, event) {
     return;
   }
 
+  const titleFallback = titleSearchAllowed(settings, item);
   const match = await matchItem(item, {
     index: await getMappingIndex(),
     getMedia,
     search,
     overrides: await getLocal('overrides', {}),
-    titleFallback: settings.titleFallback,
+    titleFallback,
     absoluteEpisode: async () => {
       const leaves = await serverShowEpisodes(event.baseUrl, event.token, item.showKey, await clientId());
       const ordered = leaves
@@ -140,6 +156,12 @@ async function resolve(session, event) {
     },
   });
 
+  if (!match && settings.titleFallback && !titleFallback) {
+    session.match = null;
+    session.status = 'ignored';
+    session.message = 'Not recognised as anime. Choose a match to sync it.';
+    return;
+  }
   if (!match) {
     session.match = null;
     session.status = 'unmatched';

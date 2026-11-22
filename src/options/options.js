@@ -209,7 +209,7 @@ function sectionBehaviour() {
     ),
     toggleField('rewatch', 'Track rewatches', 'Episode 1 of a completed show starts a rewatch.'),
     toggleField('resumeDropped', 'Resume paused/dropped shows', 'Watching a new episode moves them back to Watching.'),
-    toggleField('titleFallback', 'Search by title when IDs don’t map', 'For libraries without TVDB/TMDB/AniDB ids.'),
+    toggleField('titleFallback', 'Search by title when IDs don’t map', 'Only for items Plex tags as Anime/Animation, or in a library listed above.'),
     toggleField('autoLowConfidence', 'Sync uncertain title matches without asking'),
     toggleField('notifications', 'Show a notification after each sync'),
   );

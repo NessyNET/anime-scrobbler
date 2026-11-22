@@ -154,6 +154,7 @@ export function describePlexItem(item, show) {
     if (epIds.anidb) ids.anidb = epIds.anidb;
   }
   const ordering = show?.showOrdering ?? null;
+  const genres = ((isMovie ? item : show)?.Genre ?? []).map((g) => String(g.tag ?? '').toLowerCase()).filter(Boolean);
   return {
     type: isMovie ? 'movie' : 'episode',
     ratingKey: String(item.ratingKey),
@@ -169,6 +170,7 @@ export function describePlexItem(item, show) {
     library: item.librarySectionTitle ?? null,
     thumb: isMovie ? item.thumb : item.grandparentThumb ?? item.parentThumb ?? null,
     ordering,
+    genres,
     ids,
   };
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { matchItem, normalizeEpisode, overrideKey } from '../src/lib/matcher.js';
+import { looksLikeAnime, matchItem, normalizeEpisode, overrideKey } from '../src/lib/matcher.js';
 import { similarity } from '../src/lib/titles.js';
 
 const sequel = (id, format = 'TV', year = 2020) => ({
@@ -74,4 +74,18 @@ test('subtitle-only title match is low confidence', async () => {
   assert.equal(r.confidence, 'low');
   const exact = await matchItem({ ...baseItem, title: 'Kimetsu no Yaiba' }, { index: null, getMedia, search });
   assert.equal(exact.confidence, 'medium');
+});
+
+test('looksLikeAnime checks Plex genres', () => {
+  assert.equal(looksLikeAnime({ genres: ['action', 'anime'] }), true);
+  assert.equal(looksLikeAnime({ genres: ['animation'] }), true);
+  assert.equal(looksLikeAnime({ genres: ['drama'] }), false);
+  assert.equal(looksLikeAnime({}), false);
+});
+
+test('title search is skipped when the fallback is not allowed', async () => {
+  let searched = false;
+  const deps = { index: null, getMedia, search: async () => ((searched = true), [MEDIA[1]]), titleFallback: false };
+  assert.equal(await matchItem(baseItem, deps), null);
+  assert.equal(searched, false);
 });

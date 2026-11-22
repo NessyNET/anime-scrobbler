@@ -11,7 +11,7 @@ A Firefox / Chromium extension (Manifest V3) that detects the anime you watch on
   1. a manual match you picked earlier,
   2. AniList / MyAnimeList ids from the Plex agent,
   3. TVDB / TMDB / IMDb / AniDB (HAMA) ids mapped through the [Anime-Lists](https://github.com/Anime-Lists/anime-lists) and [Fribb](https://github.com/Fribb/anime-lists) datasets. This handles split cours, e.g. *Attack on Titan* TVDB S3E15 → *Shingeki no Kyojin 3 Part 2* ep 3,
-  4. an AniList title search, walking sequels for later seasons. Uncertain matches wait for you to confirm.
+  4. an AniList title search, walking sequels for later seasons. This only runs for items Plex tags as Anime/Animation or that sit in a library you listed in the settings; anything else is ignored until you pick a match yourself. Uncertain matches wait for you to confirm.
 
   When an episode number is past the end of an entry (absolute numbering), the extension follows the AniList sequel chain.
 - **Updates your list** once you've watched a set share of the episode (80% by default):

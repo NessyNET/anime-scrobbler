@@ -58,3 +58,10 @@ test('ignores timeline requests without token or state', () => {
   assert.equal(parseTimelineRequest('https://x.plex.direct/:/timeline?ratingKey=1&state=playing'), null);
   assert.equal(parseTimelineRequest('https://x.plex.direct/library/metadata/1'), null);
 });
+
+test('genres come from the show for episodes and the item for movies', () => {
+  const ep = { type: 'episode', ratingKey: 1, grandparentRatingKey: 2, index: 1, parentIndex: 1, Genre: [{ tag: 'Ignored' }] };
+  assert.deepEqual(describePlexItem(ep, { ratingKey: 2, Genre: [{ tag: 'Anime' }, { tag: 'Action' }] }).genres, ['anime', 'action']);
+  assert.deepEqual(describePlexItem({ type: 'movie', ratingKey: 3, Genre: [{ tag: 'Animation' }] }, null).genres, ['animation']);
+  assert.deepEqual(describePlexItem({ type: 'movie', ratingKey: 4 }, null).genres, []);
+});

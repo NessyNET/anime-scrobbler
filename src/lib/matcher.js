@@ -7,6 +7,13 @@ const SERIES_FORMATS = new Set(['TV', 'TV_SHORT', 'ONA']);
 const MAX_SEQUEL_HOPS = 12;
 export const TITLE_MATCH_THRESHOLD = 0.8;
 
+const ANIME_GENRES = new Set(['anime', 'animation']);
+
+/** Plex tags the show/movie as anime or animation. */
+export function looksLikeAnime(item) {
+  return (item.genres ?? []).some((g) => ANIME_GENRES.has(g));
+}
+
 export function overrideKey(item) {
   return item.type === 'movie' ? `${item.showGuid ?? item.ratingKey}` : `${item.showGuid ?? item.showKey}|${item.season}`;
 }
