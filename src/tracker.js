@@ -5,7 +5,7 @@ import { client, forgetMedia, getMedia, scoreFormat, search, withRetry } from '.
 import { ext } from './lib/browser.js';
 import { getMappingIndex } from './lib/mapping-store.js';
 import { looksLikeAnime, matchItem, overrideKey } from './lib/matcher.js';
-import { describePlexItem, serverMetadata, serverShowEpisodes } from './lib/plex.js';
+import { describePlexItem, serverIdentity, serverMetadata, serverShowEpisodes } from './lib/plex.js';
 import { normalizeScore } from './lib/score.js';
 import { decideUpdate } from './lib/scrobble.js';
 import { addHistory, clientId, getLocal, getSettings, setLocal } from './lib/storage.js';
@@ -20,6 +20,26 @@ const RETRY_MAX_MS = 10 * 60 * 1000;
 let sessions = null;
 const queues = new Map();
 const metadataCache = new Map();
+const serverIds = new Map(); // baseUrl -> Promise<machine id | null>
+
+/**
+ * One server is reachable at several addresses (LAN, remote, relay), and
+ * Plex Web and the session poll may each use a different one. Sessions are
+ * keyed by the server's machine id so one playback is one session.
+ */
+function serverKey(event) {
+  if (event.serverId) return Promise.resolve(event.serverId);
+  let pending = serverIds.get(event.baseUrl);
+  if (!pending) {
+    pending = clientId()
+      .then((cid) => serverIdentity(event.baseUrl, event.token, cid))
+      .catch(() => null);
+    serverIds.set(event.baseUrl, pending);
+    // Do not remember a failed lookup; fall back to the address for now.
+    pending.then((id) => id ?? serverIds.delete(event.baseUrl));
+  }
+  return pending.then((id) => id ?? event.baseUrl);
+}
 
 async function loadSessions() {
   if (!sessions) {
@@ -194,10 +214,10 @@ async function resolve(session, event) {
 
 /**
  * Handle one playback event.
- * event: { source, baseUrl, token, ratingKey, state, time, duration, device? }
+ * event: { source, baseUrl, token, ratingKey, state, time, duration, device?, serverId? }
  */
-export function handlePlayback(event) {
-  const key = `${event.baseUrl}|${event.ratingKey}`;
+export async function handlePlayback(event) {
+  const key = `${await serverKey(event)}|${event.ratingKey}`;
   return enqueue(key, async () => {
     const all = await loadSessions();
     let session = all.get(key);
@@ -210,6 +230,9 @@ export function handlePlayback(event) {
     session.duration = event.duration || session.duration;
     session.device = event.device ?? session.device;
     session.updatedAt = Date.now();
+    // Keep the address and token of whichever source reported last.
+    session.source = event.source;
+    session.baseUrl = event.baseUrl;
     session.token = event.token;
 
     const backingOff = session.status === 'error' && session.retryAt > Date.now();

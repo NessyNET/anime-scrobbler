@@ -49,6 +49,7 @@ export async function pollSessions(onPlayback) {
       if (!['episode', 'movie'].includes(s.type) || !isMine(s, server, plex.user)) continue;
       const event = {
         source: 'plex-session',
+        serverId: server.id,
         baseUrl: uri,
         token: server.token,
         ratingKey: String(s.ratingKey),

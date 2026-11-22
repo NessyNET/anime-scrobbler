@@ -84,6 +84,12 @@ export async function pickConnection(connections, token, clientId) {
 
 // ---- server API ------------------------------------------------------------
 
+/** The server's machine identifier; the same whichever address reaches it. */
+export async function serverIdentity(baseUrl, token, clientId) {
+  const data = await getJson(`${baseUrl}/identity`, { headers: plexHeaders(clientId, token) }, 4000);
+  return data.MediaContainer?.machineIdentifier ?? null;
+}
+
 export async function serverMetadata(baseUrl, token, ratingKey, clientId) {
   const data = await getJson(`${baseUrl}/library/metadata/${ratingKey}`, {
     headers: plexHeaders(clientId, token),

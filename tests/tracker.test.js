@@ -24,6 +24,7 @@ const net = { anilist: 'ok', anilistCalls: 0, plexCalls: 0 };
 const json = (status, body) => ({ ok: status < 400, status, headers: new Headers(), json: async () => body });
 globalThis.fetch = async (url, init) => {
   url = String(url);
+  if (url.startsWith('https://plex.test/identity')) return json(200, { MediaContainer: { machineIdentifier: 'srv1' } });
   if (url.includes('/library/metadata/10')) {
     net.plexCalls++;
     return json(200, { MediaContainer: { Metadata: [{ type: 'episode', ratingKey: 10, grandparentRatingKey: 7, grandparentTitle: 'Show', parentIndex: 1, index: 1 }] } });
@@ -113,4 +114,18 @@ test('a failing Plex lookup backs off too', async () => {
   await tracker.handlePlayback(bad);
   assert.equal((await current()).status, 'error');
   assert.ok((await current()).retryAt > Date.now());
+});
+
+test('the same playback seen by Plex Web and the session poll is one session', async () => {
+  await tracker.handlePlayback(event({ time: 10 }));
+  await tracker.handlePlayback(event({ source: 'plex-session', serverId: 'srv1', baseUrl: 'https://10-0-0-2.abc.plex.direct:32400', time: 20 }));
+  const all = await tracker.allSessions();
+  assert.equal(all.length, 1);
+  assert.equal(all[0].key, 'srv1|10');
+  assert.equal(all[0].time, 20);
+});
+
+test('an unreachable identity endpoint falls back to keying by address', async () => {
+  await tracker.handlePlayback(event({ baseUrl: 'https://other.test', time: 10 }));
+  assert.equal((await current()).key, 'https://other.test|10');
 });
