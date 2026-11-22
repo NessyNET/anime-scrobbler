@@ -40,8 +40,9 @@
     "https://app.plex.tv/*",
     "https://plex.tv/*",
     "https://graphql.anilist.co/*",
-    "https://anilist.co/*",
-    "https://raw.githubusercontent.com/*"
+    "https://anilist.co/api/v2/oauth/*",
+    "https://raw.githubusercontent.com/Anime-Lists/anime-lists/*",
+    "https://raw.githubusercontent.com/Fribb/anime-lists/*"
   ],
   "optional_host_permissions": [
     "*://*/*"

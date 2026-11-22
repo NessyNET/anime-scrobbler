@@ -216,12 +216,15 @@ function sectionBehaviour() {
   );
 }
 
-const BUILT_IN_ORIGINS = new Set(ext.runtime.getManifest().host_permissions ?? []);
+// Compared by scheme + host: browsers may report granted origins without the
+// path the manifest declares.
+const hostOf = (pattern) => pattern.replace(/^([^/]*\/\/[^/]*)\/.*$/, '$1/*');
+const BUILT_IN_ORIGINS = new Set((ext.runtime.getManifest().host_permissions ?? []).map(hostOf));
 
 function sectionCustomServers() {
   const list = h('div', {}, h('span', { class: 'muted small' }, 'Checking…'));
   ext.permissions.getAll().then(({ origins = [] }) => {
-    const extra = origins.filter((o) => !BUILT_IN_ORIGINS.has(o));
+    const extra = origins.filter((o) => !BUILT_IN_ORIGINS.has(hostOf(o)));
     if (!extra.length) return list.replaceChildren(h('span', { class: 'muted small' }, 'No extra addresses allowed.'));
     list.replaceChildren(
       ...extra.map((origin) =>
