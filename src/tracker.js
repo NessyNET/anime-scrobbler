@@ -12,6 +12,8 @@ import { addHistory, clientId, getLocal, getSettings, setLocal } from './lib/sto
 
 const SESSION_TTL_MS = 6 * 60 * 60 * 1000;
 const RECENT_SCROBBLE_MS = 6 * 60 * 60 * 1000;
+const RETRY_BASE_MS = 30 * 1000;
+const RETRY_MAX_MS = 10 * 60 * 1000;
 
 // key -> session record (mirrored to storage.session so a restarted
 // service worker keeps its state).
@@ -67,6 +69,23 @@ async function updateBadge() {
   await ext.action.setBadgeText({ text: badge[0] });
   await ext.action.setBadgeBackgroundColor({ color: badge[1] });
   await ext.action.setTitle({ title: s ? `Anime Scrobbler — ${s.item?.title ?? ''}: ${s.message ?? s.status}` : 'Anime Scrobbler' });
+}
+
+/**
+ * Record a failure. Playback events arrive every few seconds, so retries
+ * back off (30 s, 1 min, 2 min ... capped at 10 min) instead of hitting
+ * Plex/AniList on each one.
+ */
+function fail(session, message) {
+  session.status = 'error';
+  session.message = message;
+  session.failures = (session.failures ?? 0) + 1;
+  session.retryAt = Date.now() + Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** (session.failures - 1));
+}
+
+function clearFailure(session) {
+  delete session.failures;
+  delete session.retryAt;
 }
 
 async function cachedMetadata(baseUrl, token, ratingKey) {
@@ -193,15 +212,18 @@ export function handlePlayback(event) {
     session.updatedAt = Date.now();
     session.token = event.token;
 
-    if (session.status === 'resolving' || (session.status === 'error' && !session.match)) {
-      try {
-        await resolve(session, event);
-      } catch (err) {
-        session.status = 'error';
-        session.message = err.message;
+    const backingOff = session.status === 'error' && session.retryAt > Date.now();
+    if (!backingOff) {
+      if (session.status === 'resolving' || (session.status === 'error' && !session.match)) {
+        try {
+          await resolve(session, event);
+          clearFailure(session);
+        } catch (err) {
+          fail(session, err.message);
+        }
       }
+      await maybeScrobble(session);
     }
-    await maybeScrobble(session);
     await persist();
   });
 }
@@ -228,6 +250,7 @@ async function scrobble(session, settings) {
   if (recent[recentKey] && Date.now() - recent[recentKey] < RECENT_SCROBBLE_MS) {
     session.status = 'scrobbled';
     session.message = `Episode ${episode} already synced`;
+    clearFailure(session);
     return;
   }
 
@@ -241,6 +264,7 @@ async function scrobble(session, settings) {
     const media = await getMedia(mediaId);
     const entry = await withRetry(() => c.listEntry(mediaId));
     const decision = decideUpdate({ entry, media, episode, settings });
+    clearFailure(session);
     if (decision.action === 'skip') {
       session.status = 'skipped';
       session.message = decision.reason;
@@ -278,8 +302,7 @@ async function scrobble(session, settings) {
         .catch(() => {});
     }
   } catch (err) {
-    session.status = 'error';
-    session.message = `AniList: ${err.message}`;
+    fail(session, `AniList: ${err.message}`);
   }
 }
 
@@ -291,6 +314,7 @@ export function scrobbleNow(key) {
     if (!session?.match) throw new Error('Nothing matched to scrobble');
     if (session.status === 'scrobbled') return;
     session.status = 'watching';
+    clearFailure(session);
     await scrobble(session, await getSettings());
     await persist();
   });
@@ -338,12 +362,12 @@ export function setOverride(key, anilistId, offset = 0) {
 async function rematch(session) {
   const event = { baseUrl: session.baseUrl, token: session.token, ratingKey: session.ratingKey };
   session.status = 'resolving';
+  clearFailure(session);
   try {
     await resolve(session, event);
     await maybeScrobble(session);
   } catch (err) {
-    session.status = 'error';
-    session.message = err.message;
+    fail(session, err.message);
   }
   await persist();
 }

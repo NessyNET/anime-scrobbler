@@ -1,6 +1,6 @@
 // AniList access for the background: token handling, OAuth, media cache.
 
-import { ANILIST_PIN_REDIRECT, AniListClient, authorizeUrl, tokenFromRedirect } from './anilist.js';
+import { ANILIST_PIN_REDIRECT, AniListClient, AniListError, authorizeUrl, tokenFromRedirect } from './anilist.js';
 import { ext } from './browser.js';
 import { ANILIST_CLIENT_ID } from './config.js';
 import { getLocal, removeLocal, setLocal } from './storage.js';
@@ -20,11 +20,20 @@ export async function client() {
   return new AniListClient({ token: auth?.token ?? null });
 }
 
-/** Retry once when AniList rate limits us. */
+const SIGNED_OUT_MESSAGE = 'AniList sign-in expired. Reconnect in the settings.';
+
+/**
+ * Retry once when AniList rate limits us. A 401 means the token was revoked
+ * or expired: drop it so the UI asks the user to reconnect.
+ */
 export async function withRetry(fn) {
   try {
     return await fn();
   } catch (err) {
+    if (err.status === 401) {
+      await logout();
+      throw new AniListError(SIGNED_OUT_MESSAGE, { status: 401 });
+    }
     if (err.status !== 429) throw err;
     await new Promise((r) => setTimeout(r, Math.min(60, err.retryAfter ?? 30) * 1000));
     return fn();
@@ -133,4 +142,5 @@ export async function loginWithToken(token) {
 
 export async function logout() {
   await removeLocal('anilistAuth');
+  mediaCache.clear(); // cached media carries the previous account's list entry
 }
