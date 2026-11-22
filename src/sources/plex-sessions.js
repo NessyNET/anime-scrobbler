@@ -1,11 +1,14 @@
 // Detects playback on any device by polling the "Now Playing" sessions of
 // Plex servers the signed-in account owns.
 
+import { ext } from '../lib/browser.js';
 import { clientId, getLocal, setLocal } from '../lib/storage.js';
 import { pickConnection, serverSessions } from '../lib/plex.js';
 
-// server id -> { ratingKey -> last event } for stop detection.
-const lastSeen = new Map();
+// Last poll's sessions, { server id: { ratingKey: event } }, for stop
+// detection. Kept in session storage because the background page is usually
+// unloaded between polls.
+const LAST_SEEN = 'plexLastSeen';
 
 function isMine(session, server, account) {
   const user = session.User ?? {};
@@ -23,6 +26,7 @@ export async function pollSessions(onPlayback) {
   const cid = await clientId();
   const servers = (plex.servers ?? []).filter((s) => s.owned && s.enabled !== false);
   let changed = false;
+  const lastSeen = (await ext.storage.session.get(LAST_SEEN))[LAST_SEEN] ?? {};
 
   for (const server of servers) {
     let uri = server.activeUri;
@@ -43,8 +47,8 @@ export async function pollSessions(onPlayback) {
       }
     }
 
-    const seen = lastSeen.get(server.id) ?? new Map();
-    const now = new Map();
+    const seen = lastSeen[server.id] ?? {};
+    const now = {};
     for (const s of sessions) {
       if (!['episode', 'movie'].includes(s.type) || !isMine(s, server, plex.user)) continue;
       const event = {
@@ -58,13 +62,14 @@ export async function pollSessions(onPlayback) {
         duration: Number(s.duration) || 0,
         device: s.Player?.title ?? s.Player?.product,
       };
-      now.set(event.ratingKey, event);
+      now[event.ratingKey] = event;
       onPlayback(event);
     }
-    for (const [ratingKey, event] of seen) {
-      if (!now.has(ratingKey)) onPlayback({ ...event, state: 'stopped' });
+    for (const [ratingKey, event] of Object.entries(seen)) {
+      if (!(ratingKey in now)) onPlayback({ ...event, state: 'stopped' });
     }
-    lastSeen.set(server.id, now);
+    lastSeen[server.id] = now;
   }
+  await ext.storage.session.set({ [LAST_SEEN]: lastSeen });
   if (changed) await setLocal('plexAuth', plex);
 }
