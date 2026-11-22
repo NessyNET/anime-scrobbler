@@ -124,7 +124,9 @@ export async function cancelLogin() {
 export async function handleAuthRedirect(tabId, url) {
   if (!url?.startsWith(ANILIST_PIN_REDIRECT) || !url.includes('access_token=')) return false;
   const pending = await pendingLogin();
-  if (!pending) return false;
+  // Only the tab we opened may complete sign-in; otherwise any page could
+  // navigate to the PIN URL with its own token while a login is pending.
+  if (!pending || pending.tabId !== tabId) return false;
   const { token, expiresAt } = tokenFromRedirect(url);
   await storeToken(token, expiresAt);
   await cancelLogin();
