@@ -62,3 +62,9 @@ test('movie completes in one go', () => {
   const d = decideUpdate({ entry: null, media: { episodes: 1 }, episode: 1, now });
   assert.equal(d.changes.status, 'COMPLETED');
 });
+
+test('paused is resumed unless disabled', () => {
+  const args = { entry: { status: 'PAUSED', progress: 3 }, media: { episodes: 12 }, episode: 4 };
+  assert.equal(decideUpdate(args).changes.status, 'CURRENT');
+  assert.deepEqual(decideUpdate({ ...args, settings: { resumeDropped: false } }), { action: 'skip', reason: 'Entry is paused' });
+});

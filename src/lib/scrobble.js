@@ -13,7 +13,7 @@ const hasDate = (d) => Boolean(d?.year);
  * @param {object}  p.media        AniList media (needs `episodes`)
  * @param {number}  p.episode      episode just watched (AniList numbering)
  * @param {Date}    [p.now]
- * @param {object}  [p.settings]   { rewatch: bool, resumeDropped: bool }
+ * @param {object}  [p.settings]   { rewatch: bool, resumeDropped: bool (covers paused and dropped) }
  * @returns {{action:'skip', reason:string} | {action:'save', changes:object, summary:string}}
  */
 export function decideUpdate({ entry, media, episode, now = new Date(), settings = {} }) {
@@ -40,7 +40,9 @@ export function decideUpdate({ entry, media, episode, now = new Date(), settings
     return { action: 'save', changes: { status: 'REPEATING', progress: 1 }, summary: 'Started rewatch' };
   }
 
-  if (status === 'DROPPED' && !resumeDropped) return { action: 'skip', reason: 'Entry is dropped' };
+  if ((status === 'DROPPED' || status === 'PAUSED') && !resumeDropped) {
+    return { action: 'skip', reason: `Entry is ${status === 'PAUSED' ? 'paused' : 'dropped'}` };
+  }
 
   if (status === 'REPEATING') {
     if (episode <= progress) return { action: 'skip', reason: `Progress already at ${progress}` };
