@@ -105,12 +105,17 @@ export class AniListClient {
     return data.Page.media;
   }
 
-  async listEntry(mediaId) {
+  /** Fresh episode count and list entry in one request. */
+  async entryState(mediaId) {
     const data = await this.query(
       `query ($id: Int) { Media(id: $id, type: ANIME) { id episodes mediaListEntry { ${LIST_ENTRY_FIELDS} } } }`,
       { id: mediaId },
     );
-    return data.Media.mediaListEntry;
+    return { episodes: data.Media.episodes ?? null, entry: data.Media.mediaListEntry ?? null };
+  }
+
+  async listEntry(mediaId) {
+    return (await this.entryState(mediaId)).entry;
   }
 
   async saveEntry({ mediaId, status, progress, repeat, score, startedAt, completedAt }) {

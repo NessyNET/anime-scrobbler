@@ -284,9 +284,8 @@ async function scrobble(session, settings) {
     return;
   }
   try {
-    const media = await getMedia(mediaId);
-    const entry = await withRetry(() => c.listEntry(mediaId));
-    const decision = decideUpdate({ entry, media, episode, settings });
+    const { episodes, entry } = await withRetry(() => c.entryState(mediaId));
+    const decision = decideUpdate({ entry, media: { episodes }, episode, settings });
     clearFailure(session);
     if (decision.action === 'skip') {
       session.status = 'skipped';
