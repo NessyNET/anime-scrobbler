@@ -1,5 +1,6 @@
 import { ANILIST_PIN_REDIRECT } from '../lib/anilist.js';
 import { ext } from '../lib/browser.js';
+import { originPattern } from '../lib/origin.js';
 import { call, h, onStateChanged, timeAgo } from '../ui/api.js';
 
 const app = document.getElementById('app');
@@ -215,12 +216,46 @@ function sectionBehaviour() {
   );
 }
 
+const BUILT_IN_ORIGINS = new Set(ext.runtime.getManifest().host_permissions ?? []);
+
 function sectionCustomServers() {
-  const status = h('span', { class: 'muted small' }, 'Checking…');
-  ext.permissions.contains({ origins: ['*://*/*'] }).then((granted) => {
-    status.textContent = granted ? 'Allowed' : 'Not allowed';
-    status.className = `pill ${granted ? 'ok' : ''}`;
+  const list = h('div', {}, h('span', { class: 'muted small' }, 'Checking…'));
+  ext.permissions.getAll().then(({ origins = [] }) => {
+    const extra = origins.filter((o) => !BUILT_IN_ORIGINS.has(o));
+    if (!extra.length) return list.replaceChildren(h('span', { class: 'muted small' }, 'No extra addresses allowed.'));
+    list.replaceChildren(
+      ...extra.map((origin) =>
+        h(
+          'div',
+          { class: 'inline' },
+          h('code', { class: 'grow' }, /^(\*:\/\/\*\/\*|<all_urls>)$/.test(origin) ? 'All sites (granted by an earlier version)' : origin.replace(/\/\*$/, '')),
+          h(
+            'button',
+            {
+              class: 'link',
+              onclick: async () => {
+                await ext.permissions.remove({ origins: [origin] });
+                render();
+              },
+            },
+            'Remove',
+          ),
+        ),
+      ),
+    );
   });
+
+  const input = h('input', { type: 'text', placeholder: 'http://192.168.1.5:32400', style: 'width:260px', 'aria-label': 'Server address' });
+  const add = async (e) => {
+    e.preventDefault();
+    const pattern = originPattern(input.value);
+    if (!pattern) return showError('Enter a server address such as http://192.168.1.5:32400 or https://plex.example.com');
+    showError(null);
+    // Must be requested straight from the user gesture, before any await.
+    const ok = await ext.permissions.request({ origins: [pattern] });
+    if (!ok) showError('Permission was not granted');
+    render();
+  };
   return h(
     'section',
     { class: 'card' },
@@ -228,25 +263,10 @@ function sectionCustomServers() {
     h(
       'p',
       { class: 'muted' },
-      'Plex Web normally talks to servers via *.plex.direct, which is already allowed. If you open Plex at a plain address (http://192.168.x.x:32400, a reverse proxy domain…) grant access so the player can be detected there.',
+      'Playback at app.plex.tv works out of the box, because it reaches your server through *.plex.direct, which is already allowed. Add an address only if you open Plex directly at one (http://192.168.x.x:32400, a reverse proxy domain…), or if app.plex.tv reaches your server through one (a custom server access URL, or http://127.0.0.1 when the server runs on this computer). Access is granted for that host only.',
     ),
-    h(
-      'div',
-      { class: 'inline' },
-      h(
-        'button',
-        {
-          onclick: async () => {
-            // Must run in the click handler (user gesture), not the background.
-            const ok = await ext.permissions.request({ origins: ['*://*/*'] });
-            if (!ok) showError('Permission was not granted');
-            render();
-          },
-        },
-        'Allow any server address',
-      ),
-      status,
-    ),
+    h('form', { class: 'inline', onsubmit: add }, input, h('button', { type: 'submit' }, 'Allow this address')),
+    list,
   );
 }
 

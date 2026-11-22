@@ -35,7 +35,7 @@ A Firefox / Chromium extension (Manifest V3) that detects the anime you watch on
 1. **AniList**: click *Connect AniList* and approve access. The extension then shows up under AniList → Settings → Apps.
    - **One-time maintainer step:** create an API client at <https://anilist.co/settings/developer> with the redirect URL `https://anilist.co/api/v2/oauth/pin`, and put its **Client ID** in `src/lib/config.js`. The client secret is not used. Users can also enter their own client ID under *Use your own AniList client*.
 2. **Plex** (optional): click *Sign in with Plex* to detect playback on devices other than the browser.
-3. Optional: limit syncing to some libraries (e.g. `Anime`), change the threshold, and grant *Allow any server address* if you open Plex at a plain IP or a reverse-proxy domain rather than `*.plex.direct`.
+3. Optional: limit syncing to some libraries (e.g. `Anime`), change the threshold, and add your server's address under *Local or custom server addresses* if you open Plex at a plain IP or a reverse-proxy domain rather than `*.plex.direct`. Access is granted for that host only.
 
 ## Development
 
