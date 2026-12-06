@@ -45,6 +45,8 @@ There is no build step. The source is plain ES modules.
 npm test               # unit tests (node --test): mapping, matching, list-update rules, Plex parsing
 npm run lint           # web-ext lint
 npm run start:firefox  # launch a Firefox profile with the extension loaded
+npm run build          # Firefox zip -> web-ext-artifacts/
+npm run build:chrome   # Chrome zip (Firefox-only manifest keys removed) -> web-ext-artifacts/
 python3 scripts/make-icons.py   # regenerate icons
 ```
 

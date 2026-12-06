@@ -9,6 +9,9 @@
     "test": "node --test \"tests/**/*.test.js\"",
     "lint": "npx --yes web-ext@8 lint --ignore-files tests scripts package.json README.md",
     "start:firefox": "npx --yes web-ext@8 run --ignore-files tests scripts",
-    "build": "npx --yes web-ext@8 build --overwrite-dest --ignore-files tests scripts package.json"
+    "build": "npx --yes web-ext@8 build --overwrite-dest --ignore-files tests scripts dist package.json",
+    "build:firefox": "npm run build",
+    "stage:chrome": "node scripts/stage-chrome.mjs",
+    "build:chrome": "npm run stage:chrome && npx --yes web-ext@8 build --source-dir dist/chrome --artifacts-dir web-ext-artifacts --filename \"anime-scrobbler-chrome-{version}.zip\" --overwrite-dest"
   }
 }
