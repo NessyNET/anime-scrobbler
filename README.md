@@ -45,10 +45,18 @@ There is no build step. The source is plain ES modules.
 npm test               # unit tests (node --test): mapping, matching, list-update rules, Plex parsing
 npm run lint           # web-ext lint
 npm run start:firefox  # launch a Firefox profile with the extension loaded
-npm run build          # Firefox zip -> web-ext-artifacts/
+npm run build          # both zips -> web-ext-artifacts/
+npm run build:firefox  # Firefox zip only
 npm run build:chrome   # Chrome zip (Firefox-only manifest keys removed) -> web-ext-artifacts/
 python3 scripts/make-icons.py   # regenerate icons
 ```
+
+### Releasing
+
+1. Bump `version` in both `manifest.json` and `package.json` and commit.
+2. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+
+The Release workflow checks the tag against both versions, runs the tests and lint, builds both packages, and attaches them to a GitHub Release. Upload those zips to the Chrome Web Store and addons.mozilla.org.
 
 | Path | Role |
 | --- | --- |

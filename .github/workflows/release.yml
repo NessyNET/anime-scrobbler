@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the tag matches the versions in manifest.json and package.json
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          manifest=$(node -p "require('./manifest.json').version")
+          pkg=$(node -p "require('./package.json').version")
+          if [ "$tag" != "$manifest" ] || [ "$tag" != "$pkg" ]; then
+            echo "::error::Tag is $tag, manifest.json is $manifest, package.json is $pkg. Bump both to match the tag."
+            exit 1
+          fi
+
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+
+      - name: Create the release (or update it if it already exists) and attach the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=(web-ext-artifacts/anime_scrobbler-*.zip web-ext-artifacts/anime-scrobbler-chrome-*.zip)
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "$GITHUB_REF_NAME" --generate-notes
+          fi
